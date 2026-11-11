@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — NagarSeva</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    .admin-header { background: #152d4a; }
+    .admin-tabs { margin-bottom: 20px; }
+    .map-legend { display:flex; gap:16px; flex-wrap:wrap; margin-bottom:12px; font-size:13px; }
+    .legend-item { display:flex; align-items:center; gap:6px; }
+    .legend-dot { width:12px; height:12px; border-radius:50%; }
+  </style>
+</head>
+<body>
+
+<!-- ══ HEADER ═══════════════════════════════════════════ -->
+<header class="header admin-header">
+  <span class="header-logo">🔑</span>
+  <div>
+    <div class="header-title">NagarSeva Admin / நகர சேவை நிர்வாகம்</div>
+    <div class="header-sub">Admin Dashboard / நிர்வாக இடைமுகம்</div>
+  </div>
+  <div class="language-picker">
+    <label for="languageSelect">Language / மொழி</label>
+    <select id="languageSelect" aria-label="Language">
+      <option value="en">English</option>
+      <option value="ta">தமிழ்</option>
+    </select>
+  </div>
+  <div class="header-right" id="adminHeaderRight" style="display:none">
+    <span class="header-user" id="adminHeaderName"></span>
+    <button class="btn-logout" onclick="adminLogout()">Logout / வெளியேறு</button>
+  </div>
+</header>
+
+<!-- ══ LOGIN SCREEN ══════════════════════════════════════ -->
+<div id="adminLoginScreen" class="screen active">
+  <div class="login-wrapper">
+    <div class="login-card">
+      <div class="login-icon">🔑</div>
+      <h1 class="login-title">Admin Login / நிர்வாக உள்நுழைவு</h1>
+      <p class="login-sub">
+        Enter your admin credentials to continue / உள்நுழைவு விவரங்களை உள்ளிடவும்
+      </p>
+
+      <div class="form-group">
+        <label class="form-label">Admin ID / நிர்வாக ஐடி</label>
+        <input class="form-input" type="text" id="adminIdInput" placeholder="admin" autocomplete="username" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password / கடவுச்சொல்</label>
+        <input class="form-input" type="password" id="adminPassInput" placeholder="••••••••" autocomplete="current-password" />
+      </div>
+      <div class="error-msg" id="adminLoginError"></div>
+
+      <button class="btn btn-primary" onclick="doAdminLogin()" style="margin-top:8px">
+        Login → / உள்நுழைவு →
+      </button>
+
+      <div class="admin-note" style="margin-top:16px">
+        <a href="./" style="color:var(--saffron)">
+          ← Back to User App / பயனர் பயன்பாட்டிற்கு திரும்ப
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ DASHBOARD ════════════════════════════════════════ -->
+<div id="adminDashboard" class="screen">
+  <div class="container">
+
+    <!-- Stats -->
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card">
+        <div class="stat-num" id="sTotalNum">0</div>
+        <div class="stat-label">Total / மொத்தம்</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="sPendingNum">0</div>
+        <div class="stat-label">Pending ⏳ / நிலுவை</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="sProgressNum">0</div>
+        <div class="stat-label">In Progress 🔧 / செயல்பாட்டில்</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="sResolvedNum">0</div>
+        <div class="stat-label">Resolved ✅ / தீர்வு</div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="nav-tabs admin-tabs">
+      <button class="nav-tab active" onclick="showAdminTab('mapView', this)">
+        🗺️ Map View / வரைபடம்
+      </button>
+      <button class="nav-tab" onclick="showAdminTab('listView', this)">
+        📋 All Complaints / அனைத்து புகார்கள்
+      </button>
+    </div>
+
+    <!-- ── MAP VIEW ─────────────────────────────────── -->
+    <div id="mapView">
+      <div class="card">
+        <div class="section-title">🗺️ Complaints Map / புகார் வரைபடம்</div>
+        <div class="map-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div> Garbage / குப்பை</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#3b82f6"></div> Water / தண்ணீர்</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#f97316"></div> Road / சாலை</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#eab308"></div> Light / விளக்கு</div>
+        </div>
+        <div id="adminMap" style="height:400px;"></div>
+      </div>
+    </div>
+
+    <!-- ── LIST VIEW ─────────────────────────────────── -->
+    <div id="listView" style="display:none">
+      <div class="card">
+        <div class="section-title">🔍 Filter Complaints / புகார்கள் வடிகட்டி</div>
+        <div class="filter-row">
+          <input class="form-input" type="tel" id="filterMobile"
+            placeholder="Search by mobile / மொபைல் எண் மூலம் தேடு" maxlength="10" />
+
+          <select class="form-input" id="filterProblem">
+            <option value="">All Types / அனைத்தும்</option>
+            <option value="garbage">🗑️ Garbage / குப்பை</option>
+            <option value="water">💧 Water / தண்ணீர்</option>
+            <option value="road">🛣️ Road / சாலை</option>
+            <option value="light">💡 Light / விளக்கு</option>
+          </select>
+
+          <select class="form-input" id="filterStatus">
+            <option value="">All Status / அனைத்து நிலை</option>
+            <option value="pending">Pending / நிலுவை</option>
+            <option value="in_progress">In Progress / செயல்பாடு</option>
+            <option value="resolved">Resolved / தீர்வு</option>
+          </select>
+
+          <button class="btn btn-primary btn-sm" onclick="loadComplaints()">
+            Search / தேடு
+          </button>
+
+          <button class="btn btn-outline btn-sm" onclick="clearFilters()">
+            Clear / அழி
+          </button>
+        </div>
+      </div>
+
+      <div id="adminComplaintList" class="complaint-list">
+        <div class="loader">Loading... / ஏற்றப்படுகிறது...</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="extension.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

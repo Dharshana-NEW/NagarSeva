@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NagarSeva</title>
+
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <span class="header-logo">🏛️</span>
+  <div>
+    <div class="header-title">NagarSeva / நகர சேவை</div>
+    <div class="header-sub">Civic Problem Reporting / பொதுப் பிரச்சனை</div>
+  </div>
+  <div class="language-picker">
+    <label for="languageSelect">Language / மொழி</label>
+    <select id="languageSelect" aria-label="Language">
+      <option value="en">English</option>
+      <option value="ta">தமிழ்</option>
+    </select>
+  </div>
+</header>
+
+<!-- LOGIN -->
+<div id="loginScreen" class="screen active">
+  <div class="login-wrapper">
+    <div class="login-card">
+
+      <div class="login-icon">👋</div>
+      <div class="login-title">Welcome / வரவேற்கிறோம்</div>
+      <div class="login-sub">Enter your details / உங்கள் விவரங்களை உள்ளிடவும்</div>
+
+      <div class="form-group">
+        <label>Name / பெயர்</label>
+        <input id="loginName" placeholder="Your name">
+      </div>
+
+      <div class="form-group">
+        <label>Mobile / கைபேசி</label>
+        <input id="loginMobile" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit number">
+      </div>
+
+      <button class="btn btn-primary" onclick="doLogin()">
+        Continue / தொடரவும் →
+      </button>
+
+      <div class="admin-note">
+        Admin? <a href="admin">Go to Admin</a>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appScreen" class="screen">
+
+<div class="container">
+
+<!-- SUCCESS -->
+<div id="successToast" class="success-toast">
+  <div id="successMessage">✅ Submitted / சமர்ப்பிக்கப்பட்டது</div>
+  <div id="submissionDetails" class="submission-details"></div>
+</div>
+
+<!-- PROBLEM -->
+<div class="card">
+  <div class="section-title">🔴 Select Problem / பிரச்சனை தேர்வு</div>
+
+  <div class="problem-grid">
+
+    <button class="problem-btn" onclick="selectProblem('garbage', this)">
+      <div class="p-icon">🗑️</div>
+      <div>Garbage / குப்பை</div>
+    </button>
+
+    <button class="problem-btn" onclick="selectProblem('water', this)">
+      <div class="p-icon">💧</div>
+      <div>Water / தண்ணீர்</div>
+    </button>
+
+    <button class="problem-btn" onclick="selectProblem('road', this)">
+      <div class="p-icon">🛣️</div>
+      <div>Road / சாலை</div>
+    </button>
+
+    <button class="problem-btn" onclick="selectProblem('light', this)">
+      <div class="p-icon">💡</div>
+      <div>Light / விளக்கு</div>
+    </button>
+
+  </div>
+</div>
+
+<!-- COMPLAINT DESCRIPTION AND ANALYSIS -->
+<div class="card">
+  <h2 class="section-title" id="descriptionTitle">Describe the complaint / புகாரை விவரிக்கவும்</h2>
+  <p class="module-hint" id="descriptionHint">Type in English or Tamil. Automatic translation is not provided.</p>
+  <textarea
+    id="complaintDescription"
+    class="form-input description-input"
+    rows="4"
+    maxlength="3000"
+    placeholder="Example: Garbage has overflowed near the bus stop"
+    aria-label="Complaint description"
+  ></textarea>
+  <div class="analysis-controls">
+    <button class="btn btn-outline" id="analyzeButton" type="button" onclick="analyzeCurrentComplaint()">
+      Analyze Complaint / புகாரை ஆய்வு செய்
+    </button>
+    <span id="analyzeStatus" class="module-hint" role="status"></span>
+  </div>
+  <div id="analysisPreview" class="analysis-panel" aria-live="polite" hidden>
+    <h3 id="analysisCategory"></h3>
+    <div class="analysis-grid">
+      <div><strong id="possibleCauseLabel"></strong><p id="analysisCause"></p></div>
+      <div><strong id="recommendedActionLabel"></strong><p id="analysisAction"></p></div>
+      <div><strong id="suggestedPriorityLabel"></strong><p id="analysisPriority"></p></div>
+    </div>
+    <p id="analysisNotice" class="analysis-notice"></p>
+  </div>
+</div>
+
+<!-- LOCATION -->
+<div class="card">
+  <div class="section-title">📍 Location / இடம்</div>
+
+  <button class="btn btn-outline" type="button" onclick="getCurrentLocation()">
+    Use Current Location / தற்போதைய இடம்
+  </button>
+
+  <div id="map"></div>
+
+  <div class="address-box">
+    📍 <span id="addressText">Select location / இடம் தேர்வு செய்யவும்</span>
+  </div>
+</div>
+
+<!-- PHOTO -->
+<div class="card">
+  <div class="section-title">📷 Photo / படம்</div>
+  <input type="file" id="photoInput" accept="image/jpeg,image/png,image/webp,image/gif">
+</div>
+
+<!-- VOICE -->
+<div class="card">
+  <div class="section-title">🎤 Voice Recording / குரல் பதிவு</div>
+
+  <div class="voice-controls">
+    <button class="btn btn-red" onclick="startRecording()">🔴 Start / தொடங்கு</button>
+    <button class="btn btn-green" onclick="stopRecording()">⏹ Stop / நிறுத்து</button>
+  </div>
+
+  <p id="recordStatus" role="status"></p>
+</div>
+
+<!-- SUBMIT -->
+<button class="btn btn-saffron" onclick="submitComplaint()" style="width:100%">
+  Submit Complaint / புகார் சமர்ப்பிக்க
+</button>
+
+<!-- STATUS AND HELP ASSISTANT -->
+<div class="card">
+  <h2 class="section-title" id="assistantTitle">Complaint Status &amp; Help Assistant / புகார் நிலை மற்றும் உதவி</h2>
+  <p class="module-hint" id="assistantHint">Ask for help or enter a complaint ID to check its real status.</p>
+  <div class="assistant-controls">
+    <input
+      id="assistantInput"
+      class="form-input"
+      type="text"
+      maxlength="300"
+      placeholder="Ask for help or paste a complaint ID"
+      aria-label="Ask for help or enter complaint ID"
+      onkeydown="if (event.key === 'Enter') askAssistant()"
+    >
+    <button class="btn btn-primary" id="assistantAskButton" type="button" onclick="askAssistant()">Ask / Check status</button>
+  </div>
+  <div class="assistant-controls assistant-voice-controls">
+    <button class="btn btn-outline" id="assistantListenButton" type="button" onclick="startAssistantVoice()">Ask by voice</button>
+    <button class="btn btn-outline" id="assistantReadButton" type="button" onclick="speakAssistantReply()">Read reply aloud</button>
+  </div>
+  <p id="assistantReply" class="assistant-reply" role="status" aria-live="polite"></p>
+</div>
+
+<!-- HISTORY -->
+<div class="card">
+  <div class="section-title">📜 My Complaints / என் புகார்கள்</div>
+  <div id="historyList"></div>
+</div>
+
+</div>
+</div>
+
+<!-- SCRIPTS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="extension.js"></script>
+<script src="query-intent.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>

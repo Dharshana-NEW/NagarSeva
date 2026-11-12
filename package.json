@@ -1,0 +1,10 @@
+{
+  "name": "nagarseva",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "cd nagarseva-fixed && node server.js",
+    "start": "cd nagarseva-fixed && node server.js",
+    "test": "cd nagarseva-fixed && node --test"
+  }
+}

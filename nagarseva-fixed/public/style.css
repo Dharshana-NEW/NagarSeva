@@ -466,6 +466,27 @@ body {
 }
 .admin-note a { color: var(--saffron); text-decoration: none; font-weight: 600; }
 
+/* ── Voice link (login card) ─────────────────────────────── */
+.voice-link-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 14px;
+  padding: 16px 20px;
+  background: var(--saffron);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.2s, transform 0.15s;
+}
+.voice-link-btn:hover { background: #ea6c0c; transform: translateY(-1px); }
+.voice-link-icon { font-size: 24px; }
+
 /* ── Responsive ──────────────────────────────────────────── */
 @media (max-width: 600px) {
   .login-card { padding: 28px 20px; }

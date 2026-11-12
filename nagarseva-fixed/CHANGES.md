@@ -1,5 +1,33 @@
 # Review fixes (NagarSeva 2.0 – Module 3 & 4 + bilingual layer)
 
+## Module 1 — Voice-first chatbot (`public/chat-flow.js`, `public/voice.html`, `public/voice.js`, `public/voice.css`)
+- A pure state machine drives the complaint flow: language -> name -> mobile ->
+  problem -> description -> location -> photo(optional) -> summary/confirm ->
+  submitted. No DOM, no fetch in the machine itself, so it is fully unit-testable.
+- Reuses the parsers from `chat-language.js`: yes/no, 10-digit mobile, language
+  detect/switch, and problem matching on Tamil stems. An "unsure" problem tie
+  shows the 4 icon buttons instead of guessing.
+- Supports "repeat", "go back", "start over", and "skip" (photo only). After 2
+  no-speech retries, the mic-only step falls back to on-screen buttons / keypad.
+- The voice page (`voice.html`) has large chat bubbles, a big mic button with a
+  pulsing "listening…" indicator, `speechSynthesis` to read every question aloud
+  (ta-IN / en-IN), `SpeechRecognition` for answers, a big on-screen number pad
+  for the mobile step, 4 large icon buttons for the problem step, and a
+  Yes/No (ஆம்/இல்லை) button pair. Everything works with buttons only if speech
+  is unavailable.
+- Location uses GPS and the same reverse-geocoding pattern as `app.js` (no
+  duplicate code). The citizen confirms "Is this the right place?".
+- The summary step calls `POST /api/analyze`, reads out the type, place and
+  suggested priority, then asks "Shall I submit?". Submit uses the existing
+  `POST /api/complaint` with the same fields as `app.js`. The 8-character
+  reference code is spoken character-by-character.
+- A big "Talk to the assistant / பேசி புகார் செய்" link was added to the login
+  card on `index.html`; existing behaviour on `index.html` is unchanged.
+- Tests: `tests/chat-flow.test.js` covers the full happy path in Tamil and
+  English, go back, start over, no-speech fallback, an unsure problem, and an
+  invalid mobile number.
+
+
 ## Analyzer (`lib/analysis.js`) – Module 4
 - Tamil words are inflected ("கசிகிறது", "பள்ளத்தில்", "குழாயில்", "வெள்ளத்தில்"). Terms ending in a
   virama ("குழாய்", "தண்ணீர்", "கசிவு"…) never matched them. Terms are now stems.

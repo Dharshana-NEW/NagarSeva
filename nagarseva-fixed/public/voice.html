@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NagarSeva Voice — பேசி புகார் செய்</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="voice.css">
+</head>
+<body>
+
+<header class="header">
+  <a href="/" class="voice-back" aria-label="Back">←</a>
+  <span class="header-logo">🎙️</span>
+  <div>
+    <div class="header-title">பேசி புகார் செய்</div>
+    <div class="header-sub">Talk to the assistant</div>
+  </div>
+</header>
+
+<main class="voice-main">
+
+  <!-- The conversation transcript -->
+  <div id="chatLog" class="chat-log" aria-live="polite"></div>
+
+  <!-- The big microphone button -->
+  <div class="mic-area">
+    <button id="micButton" class="mic-button" aria-label="Speak">
+      <span class="mic-icon">🎤</span>
+    </button>
+    <div id="micStatus" class="mic-status"></div>
+  </div>
+
+  <!-- Dynamic control area: buttons/keypad/problems change per step -->
+  <div id="controlArea" class="control-area"></div>
+
+  <!-- Hidden file input for the photo step -->
+  <input type="file" id="photoInput" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+
+</main>
+
+<script src="term-match.js"></script>
+<script src="chat-language.js"></script>
+<script src="chat-flow.js"></script>
+<script src="voice.js"></script>
+
+</body>
+</html>

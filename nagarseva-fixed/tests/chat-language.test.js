@@ -1,124 +1,108 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const chat = require("../public/chat-language");
-const { hasTerm, normalizeText, bestMatch } = require("../public/term-match");
+const chatLanguage = require("../public/chat-language");
 
-// ---------------------------------------------------------------- strings table
-test("strings table has every key in both languages", () => {
-  for (const [lang, table] of Object.entries(chat.STRINGS)) {
-    assert.equal(table.yes.length > 0, true, `${lang}.yes`);
-  }
-  assert.deepEqual(Object.keys(chat.STRINGS.en).sort(), Object.keys(chat.STRINGS.ta).sort());
-});
+const t = (key, values, language = "en") => chatLanguage.t(language, key, values);
 
-test("strings() falls back to English for unknown languages", () => {
-  assert.equal(chat.strings("ta"), chat.STRINGS.ta);
-  assert.equal(chat.strings("en"), chat.STRINGS.en);
-  assert.equal(chat.strings("xx"), chat.STRINGS.en);
-});
-
-// ---------------------------------------------------------------- yes / no parser
-test("yes/no parser accepts words, Tamil words and shorthand", () => {
-  for (const word of ["yes", "Yes.", "y", "ok", "OKAY", "sure", "ஆம்", "சரி", "ஆமாம்"]) {
-    assert.equal(chat.parseYesNo(word), "yes", word);
-  }
-  for (const word of ["no", "N", "nope", "cancel", "இல்லை", "வேண்டாம்", "இல்ல"]) {
-    assert.equal(chat.parseYesNo(word), "no", word);
+// ---- Translation table: every UI string exists in both languages ----
+test("every string key exists in English and Tamil", () => {
+  const keys = Object.keys(chatLanguage.STRINGS.en);
+  assert.ok(keys.length > 30);
+  assert.deepEqual(Object.keys(chatLanguage.STRINGS.ta).sort(), keys.sort());
+  for (const key of keys) {
+    assert.ok(chatLanguage.STRINGS.en[key].length > 0, `empty EN string: ${key}`);
+    assert.ok(chatLanguage.STRINGS.ta[key].length > 0, `empty TA string: ${key}`);
   }
 });
 
-test("yes/no parser rejects sentences and unknown words", () => {
-  assert.equal(chat.parseYesNo("yes please submit my complaint"), null);
-  assert.equal(chat.parseYesNo("maybe"), null);
-  assert.equal(chat.parseYesNo(""), null);
-  // A yes word inside a longer reply is not a confirmation.
-  assert.equal(chat.parseYesNo("என் புகார் இல்லை என நினைக்கிறேன்"), null);
+test("string placeholders are filled", () => {
+  assert.equal(t("mobileRepeat", { mobile: "9876543210" }), "You said 9876543210. Is that correct?");
+  assert.equal(t("mobileRepeat", { mobile: "9876543210" }, "ta"), "நீங்கள் சொன்னது 9876543210. சரியா?");
+  assert.equal(t("problemChosen", { problem: "குப்பை" }, "ta"), "நீங்கள் தேர்ந்தெடுத்தது குப்பை.");
 });
 
-// ---------------------------------------------------------------- 10-digit number parser
-test("10-digit mobile numbers parse with optional country code and separators", () => {
-  assert.equal(chat.parseMobileNumber("9876543210"), "9876543210");
-  assert.equal(chat.parseMobileNumber("+91 98765 43210"), "9876543210");
-  assert.equal(chat.parseMobileNumber("0-98765-43210"), "9876543210");
-  assert.equal(chat.parseMobileNumber("919876543210"), "9876543210");
-  assert.equal(chat.parseMobileNumber("  +91 9876543210.  "), "9876543210");
+// ---- Script detection ----
+test("detects Tamil script vs Latin", () => {
+  assert.equal(chatLanguage.detectLanguage("வணக்கம்"), "ta");
+  assert.equal(chatLanguage.detectLanguage("hello there"), "en");
+  assert.equal(chatLanguage.detectLanguage(""), "en");
 });
 
-test("invalid mobile numbers are rejected", () => {
-  assert.equal(chat.parseMobileNumber("1234567890"), null); // must start 6-9
-  assert.equal(chat.parseMobileNumber("98765432"), null); // 8 digits
-  assert.equal(chat.parseMobileNumber("98765432101"), null); // 11 digits
-  assert.equal(chat.parseMobileNumber("my number is 9876543210"), null);
-  assert.equal(chat.parseMobileNumber(""), null);
+// ---- Yes / no, including Tamil inflected forms ----
+test("parses English yes/no", () => {
+  assert.equal(chatLanguage.parseYesNo("Yes, that is correct"), "yes");
+  assert.equal(chatLanguage.parseYesNo("no"), "no");
+  assert.equal(chatLanguage.parseYesNo("wrong place"), "no");
+  assert.equal(chatLanguage.parseYesNo("maybe"), null);
+  assert.equal(chatLanguage.parseYesNo(""), null);
 });
 
-// ---------------------------------------------------------------- language detect / switch
-test("detects language from Tamil Unicode characters", () => {
-  assert.equal(chat.detectLanguage("சாலையில் தண்ணீர் கசிகிறது"), "ta");
-  assert.equal(chat.detectLanguage("water is leaking on the road"), "en");
-  assert.equal(chat.detectLanguage("call 9876543210"), "en");
-  assert.equal(chat.detectLanguage(""), "en");
+test("parses Tamil yes/no with inflections", () => {
+  assert.equal(chatLanguage.parseYesNo("ஆம்"), "yes");
+  assert.equal(chatLanguage.parseYesNo("ஆமா, சரியான இடம்"), "yes");
+  assert.equal(chatLanguage.parseYesNo("சரி"), "yes");
+  assert.equal(chatLanguage.parseYesNo("இல்லை"), "no");
+  assert.equal(chatLanguage.parseYesNo("வேண்டாம்"), "no");
+  assert.equal(chatLanguage.parseYesNo("சரியான இடம் இல்லை"), "no");
 });
 
-test("switchLanguage accepts numbers and words and ignores other text", () => {
-  assert.equal(chat.switchLanguage("1", "ta"), "en");
-  assert.equal(chat.switchLanguage("english", "ta"), "en");
-  assert.equal(chat.switchLanguage("2", "en"), "ta");
-  assert.equal(chat.switchLanguage("தமிழ்", "en"), "ta");
-  assert.equal(chat.switchLanguage("TAMIL", "en"), "ta");
-  assert.equal(chat.switchLanguage("what is the status?", "en"), null);
-  assert.equal(chat.switchLanguage("", "en"), null);
+// ---- Spoken mobile numbers: digits and Tamil/English number words ----
+test("accepts a typed 10-digit number", () => {
+  assert.equal(chatLanguage.parseMobileNumber("9876543210"), "9876543210");
+  assert.equal(chatLanguage.parseMobileNumber("my number is 98765 43210"), "9876543210");
+  assert.equal(chatLanguage.parseMobileNumber("12345"), "");
+  assert.equal(chatLanguage.parseMobileNumber("1324679387"), "");
 });
 
-// ---------------------------------------------------------------- problem matching on Tamil stems
-test("Tamil inflected forms match their stems", () => {
-  assert.equal(chat.matchProblem("சாலையில் தண்ணீர் கசிகிறது").problem, "water");
-  assert.equal(chat.matchProblem("சாலையில் பள்ளம் இருக்கிறது").problem, "road");
-  assert.equal(chat.matchProblem("தெருவிளக்கு எரியவில்லை").problem, "streetlight");
-  assert.equal(chat.matchProblem("பாதையில் குப்பை நிரம்பியது").problem, "garbage");
+test("accepts English spoken digits", () => {
+  assert.equal(
+    chatLanguage.parseMobileNumber("nine eight seven six five four three two one zero"),
+    "9876543210");
+  assert.equal(
+    chatLanguage.parseMobileNumber("nine one two three four five six seven eight nine"),
+    "9123456789");
 });
 
-test("English problems match at word starts, not inside words", () => {
-  assert.equal(chat.matchProblem("Water is leaking from the pipe").problem, "water");
-  assert.equal(chat.matchProblem("There is a pothole on my street").problem, "road");
-  assert.equal(chat.matchProblem("The streetlight is not working").problem, "streetlight");
-  // "flight" must not match "light", "broad" must not match "road".
-  assert.equal(chat.matchProblem("My flight was delayed").confidence, "none");
-  assert.equal(chat.matchProblem("A broad tree shades the street").confidence, "none");
+test("accepts Tamil spoken digits", () => {
+  assert.equal(
+    chatLanguage.parseMobileNumber("ஒன்பது எட்டு ஏழு ஆறு ஐந்து நான்கு மூன்று இரண்டு ஒன்று பூஜ்ஜியம்"),
+    "9876543210");
+  // Common colloquial recognition variants: ஒம்பது, ரெண்டு, ஐஞ்சு, நாலு, மூனு
+  assert.equal(
+    chatLanguage.parseMobileNumber("ஒம்பது ஒன்று ரெண்டு மூனு நாலு ஐஞ்சு ஆறு ஏழு எட்டு ஒன்று"),
+    "9123456781");
 });
 
-test("a tie between two problems returns 'unsure', not a guess", () => {
-  // One water term and one road term: neither leads.
-  const mixed = "சாலையில் குழாயில் பிரச்சனை";
-  const result = chat.matchProblem(mixed);
-  assert.equal(result.confidence, "unsure");
-  assert.equal(result.problem, "");
+// ---- Language choice and switching ----
+test("parses language choice by voice in both languages", () => {
+  assert.equal(chatLanguage.parseLanguageChoice("Tamil"), "ta");
+  assert.equal(chatLanguage.parseLanguageChoice("தமிழ்"), "ta");
+  assert.equal(chatLanguage.parseLanguageChoice("தமிழுக்கு மாறு"), "ta");
+  assert.equal(chatLanguage.parseLanguageChoice("switch to English"), "en");
+  assert.equal(chatLanguage.parseLanguageChoice("ஆங்கிலம்"), "en");
+  assert.equal(chatLanguage.parseLanguageChoice("what is the problem"), null);
 });
 
-test("text without any problem words returns 'none'", () => {
-  assert.deepEqual(chat.matchProblem("hello there"), { problem: "", confidence: "none" });
-  assert.deepEqual(chat.matchProblem(""), { problem: "", confidence: "none" });
+// ---- Problem words with Tamil stems ----
+test("maps spoken problems to types, including inflected Tamil", () => {
+  assert.equal(chatLanguage.parseProblem("garbage has overflowed"), "garbage");
+  assert.equal(chatLanguage.parseProblem("குப்பை நிரம்பி உள்ளது"), "garbage");
+  assert.equal(chatLanguage.parseProblem("குழாயில் தண்ணீர் கசிகிறது"), "water");
+  assert.equal(chatLanguage.parseProblem("water is leaking"), "water");
+  assert.equal(chatLanguage.parseProblem("சாலையில் பள்ளம்"), "road");
+  assert.equal(chatLanguage.parseProblem("பள்ளத்தில் தண்ணீர் தேங்குகிறது"), "road");
+  assert.equal(chatLanguage.parseProblem("தெருவில் விளக்கு எரியவில்லை"), "streetlight");
+  assert.equal(chatLanguage.parseProblem("street light is not working"), "streetlight");
+  assert.equal(chatLanguage.parseProblem("my name is Ravi"), null);
 });
 
-// ---------------------------------------------------------------- term-match shared helpers
-test("normalizeText applies NFC so typed and composed text compare equal", () => {
-  const composed = "\u0BB9\u0BCD\u0BB0\u0BC0"; // ஹ + ீ built from two code points
-  const precomposed = "\u0BB9\u0BCD\u0BB0\u0BC0".normalize("NFC");
-  assert.equal(normalizeText(composed), normalizeText(precomposed));
-});
-
-test("hasTerm matches Tamil by substring and English by word start", () => {
-  assert.equal(hasTerm("குழாயில் தண்ணீர்", "குழாய"), true);
-  assert.equal(hasTerm("the lights are out", "light"), true);
-  assert.equal(hasTerm("a slight delay", "light"), false);
-  assert.equal(hasTerm("broad street", "road"), false);
-  assert.equal(hasTerm("the tap is broken", "tap"), true);
-  assert.equal(hasTerm("sticky tape", "tap"), false);
-});
-
-test("bestMatch reports ties explicitly", () => {
-  const terms = { a: ["road"], b: ["water"] };
-  assert.equal(bestMatch("road", terms).key, "a");
-  assert.equal(bestMatch("road water", terms).tie, true);
-  assert.equal(bestMatch("nothing", terms).score, 0);
+// ---- Voice commands ----
+test("parses repeat, back and start-over commands", () => {
+  assert.equal(chatLanguage.parseCommand("could you repeat that"), "repeat");
+  assert.equal(chatLanguage.parseCommand("மீண்டும் சொல்லுங்கள்"), "repeat");
+  assert.equal(chatLanguage.parseCommand("go back"), "back");
+  assert.equal(chatLanguage.parseCommand("பின் செல்"), "back");
+  assert.equal(chatLanguage.parseCommand("start over"), "restart");
+  assert.equal(chatLanguage.parseCommand("மீண்டும் தொடங்கு"), "restart");
+  assert.equal(chatLanguage.parseCommand("Ravi"), null);
 });

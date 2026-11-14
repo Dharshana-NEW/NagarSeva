@@ -5,7 +5,7 @@
 (function () {
   const API = window.location.pathname.startsWith("/nagar-seva") ? "/nagar-seva" : "";
   const flow = window.NagarSevaChatFlow;
-  const chat = window.NagarSevaChatLang;
+  const chat = window.NagarSevaChatLanguage;
 
   const PROBLEM_ICONS = {
     garbage: { icon: "🗑️", en: "Garbage", ta: "குப்பை" },
@@ -27,7 +27,7 @@
   const photoInput = document.getElementById("photoInput");
 
   function lang() { return state.lang || "ta"; }
-  function t(key) { return chat.strings(lang())[key] || chat.strings("en")[key] || key; }
+  function t(key) { return chat.STRINGS[lang()]?.[key] || chat.STRINGS.en[key] || key; }
 
   function addBubble(text, role) {
     const bubble = document.createElement("div");

@@ -16,7 +16,8 @@
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.NagarSevaChatFlow = factory();
 })(typeof self !== "undefined" ? self : this, function () {
-  const chat = require("./chat-language");
+  const chat =
+    typeof require === "function" ? require("./chat-language") : window.NagarSevaChatLanguage;
 
   const STEPS = [
     "language", "name", "mobile", "problem", "description",
@@ -94,7 +95,7 @@
 
   // ---------------------------------------------------------------- per-step handlers
   function handleLanguage(state, text) {
-    const picked = chat.switchLanguage(text, state.lang);
+    const picked = chat.parseLanguageChoice(text);
     if (picked) {
       const next = { ...state, lang: picked, retries: 0 };
       return advance(next);
@@ -122,12 +123,14 @@
   }
 
   function handleProblem(state, text) {
-    const match = chat.matchProblem(text);
-    if (match.confidence === "matched") {
-      return advance({ ...state, data: { ...state.data, problem: match.problem }, retries: 0 });
+    const match = chat.parseProblem(text);
+    if (match) {
+      return advance({ ...state, data: { ...state.data, problem: match }, retries: 0 });
     }
-    // Unsure or no match: after retries, show the 4 icon buttons so they can pick directly.
-    return retryOrFallback({ ...state }, match.confidence === "unsure" ? "problemUnsure" : "retryProblem", "problems");
+    // No match or unsure (null means no match or tie): after retries, show the 4 icon buttons.
+    const value = String(text || "").trim();
+    const hasAnyInput = value.length > 0;
+    return retryOrFallback({ ...state }, hasAnyInput ? "problemUnsure" : "retryProblem", "problems");
   }
 
   function handleDescription(state, text) {

@@ -10,7 +10,8 @@
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.NagarSevaChatLanguage = factory();
 })(typeof self !== "undefined" ? self : this, function () {
-  const { normalizeText, includesAny } = require("./term-match");
+  const { normalizeText, includesAny } =
+    typeof require === "function" ? require("./term-match") : window.NagarSevaTermMatch;
 
   // ── One translation table for every chatbot question, confirmation, error and reply ──
   const STRINGS = {
@@ -56,6 +57,12 @@
       high: "High",
       medium: "Medium",
       low: "Low",
+      confirmSummary: "Here is your complaint. Reply 'yes' to submit or 'no' to start over.",
+      submitting: "Submitting your complaint…",
+      problemUnsure: "I heard two problems in that. Please choose one.",
+      invalidMobile: "That number does not look right. Please give your 10-digit mobile number.",
+      retryProblem: "Please describe the problem a little more.",
+      unsure: "Sorry, I did not understand. Please say it again.",
     },
     ta: {
       chooseLanguage: "எந்த மொழியில் பேசலாம்? தமிழா ஆங்கிலமா?",
@@ -99,6 +106,12 @@
       high: "அதிகம்",
       medium: "நடுத்தரம்",
       low: "குறைவு",
+      confirmSummary: "உங்கள் புகார் இதோ. சமர்ப்பிக்க 'ஆம்' எனவும், மீண்டும் தொடங்க 'இல்லை' எனவும் சொல்லுங்கள்.",
+      submitting: "உங்கள் புகார் சமர்ப்பிக்கப்படுகிறது…",
+      problemUnsure: "இதில் இரண்டு பிரச்சனைகள் கேட்கிறேன். ஒன்றைத் தேர்ந்தெடுங்கள்.",
+      invalidMobile: "அந்த எண் சரியாக இல்லை. உங்கள் 10 இலக்க கைபேசி எண்ணைச் சொல்லுங்கள்.",
+      retryProblem: "பிரச்சனையை கொஞ்சம் விரிவாக விவரிக்கவும்.",
+      unsure: "மன்னிக்கவும், புரியவில்லை. மீண்டும் சொல்லுங்கள்.",
     },
   };
 

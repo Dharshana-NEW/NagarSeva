@@ -18,6 +18,8 @@
   let recognition = null;
   let listening = false;
   let keypadBuffer = "";
+  let voices = [];
+  let taVoiceWarned = false;
 
   // -------------------------------------------------------------- DOM helpers
   const chatLog = document.getElementById("chatLog");
@@ -25,6 +27,18 @@
   const micStatus = document.getElementById("micStatus");
   const controlArea = document.getElementById("controlArea");
   const photoInput = document.getElementById("photoInput");
+  const autoListenBox = document.getElementById("autoListen");
+
+  // Always start unticked: the mic may only listen on tap unless the citizen opts in.
+  if (autoListenBox) autoListenBox.checked = false;
+
+  function loadVoices() {
+    if (window.speechSynthesis) voices = window.speechSynthesis.getVoices() || [];
+  }
+  if (window.speechSynthesis) {
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+  }
 
   function lang() { return state.lang || "ta"; }
   function t(key) { return chat.STRINGS[lang()]?.[key] || chat.STRINGS.en[key] || key; }
@@ -39,12 +53,26 @@
   }
 
   // -------------------------------------------------------------- speech synthesis
+  function voiceFor(langCode) {
+    return voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(langCode)) || null;
+  }
+
   function speak(text) {
     if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = lang() === "ta" ? "ta-IN" : "en-IN";
+    const taMode = lang() === "ta";
+    utterance.lang = taMode ? "ta-IN" : "en-IN";
     utterance.rate = 0.95;
+    const picked = voiceFor(taMode ? "ta" : "en");
+    if (picked) utterance.voice = picked;
+    else if (taMode && voices.length && !taVoiceWarned) {
+      // Voices have loaded and none of them speaks Tamil.
+      taVoiceWarned = true;
+      addBubble(taMode
+        ? "இந்தச் சாதனத்தில் தமிழ் குரல் நிறுவப்படவில்லை. எனவே நான் தமிழை வாசிக்க முடியாது."
+        : "No Tamil voice is installed on this device, so I cannot read Tamil aloud.", "system");
+    }
     window.speechSynthesis.speak(utterance);
   }
 
@@ -72,10 +100,16 @@
         micStatus.textContent = lang() === "ta" ? "கேட்கிறது…" : "Listening…";
       };
       recognition.onresult = (event) => {
-        const transcript = event.results?.[0]?.[0]?.transcript || "";
-        if (transcript) {
+        const alt = event.results?.[0]?.[0];
+        const transcript = alt?.transcript || "";
+        const confidence = typeof alt?.confidence === "number" ? alt.confidence : 1;
+        if (transcript && confidence >= 0.4) {
           addBubble(transcript, "user");
           processEvent({ type: "text", value: transcript });
+        } else if (transcript) {
+          addBubble(lang() === "ta"
+            ? "தெளிவாகக் கேட்கவில்லை. மைக்கை அழுத்தி மீண்டும் பேசுங்கள்."
+            : "I did not catch that clearly. Tap the mic and speak again.", "system");
         }
       };
       recognition.onerror = (event) => {
@@ -123,6 +157,14 @@
     if (result.action === "submit") submitComplaint();
 
     renderControls(result.buttons);
+
+    // Auto-listen only when the citizen ticked the checkbox; otherwise the mic
+    // listens strictly on tap.
+    if (result.action === "listen" && autoListenBox?.checked && !listening && state.step !== "submitted") {
+      setTimeout(() => {
+        if (autoListenBox?.checked && !listening) startListening();
+      }, 900);
+    }
   }
 
   // -------------------------------------------------------------- controls per step

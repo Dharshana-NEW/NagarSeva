@@ -109,6 +109,25 @@
 }
 .mic-status.listening { color: var(--red); font-weight: 600; }
 
+/* Auto-listen opt-in checkbox under the mic */
+.auto-listen-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 4px;
+  cursor: pointer;
+  text-align: left;
+}
+.auto-listen-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--saffron);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
 /* ── Dynamic controls ────────────────────────────────────── */
 .control-area {
   display: flex;

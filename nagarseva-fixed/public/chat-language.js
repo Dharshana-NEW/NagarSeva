@@ -63,6 +63,40 @@
       invalidMobile: "That number does not look right. Please give your 10-digit mobile number.",
       retryProblem: "Please describe the problem a little more.",
       unsure: "Sorry, I did not understand. Please say it again.",
+      askMenu: "Do you want to report a problem or check a complaint?",
+      menuReportBtn: "Report a problem",
+      menuStatusBtn: "Check status",
+      askStatusCode: "Say your 8-character reference code, or your 10-digit mobile number.",
+      statusLooking: "One moment, I am checking…",
+      statusReply: "{text}",
+      statusNotFound: "I could not find a complaint for those details. Say the reference code or the mobile number again.",
+      statusGiveUp: "I still could not find it. Let us go back to the main menu.",
+      askAnythingElse: "Anything else?",
+      againCheckBtn: "Check another",
+      againReportBtn: "Report a problem",
+      againDoneBtn: "Done",
+      statusLead: "Your {problem} complaint is {status}.",
+      statusPending: "still pending",
+      statusInProgress: "in progress",
+      statusResolved: "resolved",
+      statusPriority: "Suggested priority: {priority}.",
+      statusNote: "Note: {note}.",
+      statusVerifiedYes: "The fix has been verified.",
+      statusVerifiedNo: "The fix has not been verified yet.",
+      statusListLead: "Your latest complaints:",
+      statusCode: "Your reference code is {code}.",
+      helpLanguage: "Say Tamil or English, or tap a language button.",
+      helpMenu: "Say 'report a problem' to file a new complaint, or 'check status' to hear about one you already filed.",
+      helpName: "Say your name after the beep.",
+      helpMobile: "Say the 10 digits of your mobile number, or use the number pad.",
+      helpProblem: "Say garbage, water, road, or streetlight. You can also tap one of the four pictures.",
+      helpDescription: "Describe the problem in your own words after the beep.",
+      helpLocation: "We use your location so staff can find the problem. Say yes to allow it, or pick the place on the map.",
+      helpPhoto: "A photo helps staff act faster, but it is optional. Say skip if you do not have one.",
+      helpSummary: "I will read the summary. Say yes to submit, or no to file the complaint again.",
+      helpSubmitted: "Your complaint is filed. Say the reference code any time to check its status.",
+      helpStatusQuery: "Say the 8-character reference code from your confirmation, or the 10-digit mobile number you used.",
+      helpAnythingElse: "Say 'check another' for a different complaint, 'report a problem' for a new one, or 'done' to finish.",
     },
     ta: {
       chooseLanguage: "எந்த மொழியில் பேசலாம்? தமிழா ஆங்கிலமா?",
@@ -112,6 +146,40 @@
       invalidMobile: "அந்த எண் சரியாக இல்லை. உங்கள் 10 இலக்க கைபேசி எண்ணைச் சொல்லுங்கள்.",
       retryProblem: "பிரச்சனையை கொஞ்சம் விரிவாக விவரிக்கவும்.",
       unsure: "மன்னிக்கவும், புரியவில்லை. மீண்டும் சொல்லுங்கள்.",
+      askMenu: "புது புகார் அளிக்கவா வேண்டும், அல்லது ஏற்கனவே அளித்த புகாரின் நிலையை அறியவா வேண்டும்?",
+      menuReportBtn: "புகார் அளிக்க",
+      menuStatusBtn: "நிலை அறிய",
+      askStatusCode: "உங்கள் 8 எழுத்த புகார் குறியீட்டையோ, அல்லது புகார் அளிக்கப் பயன்படுத்திய 10 இலக்க கைபேசி எண்ணையோ சொல்லுங்கள்.",
+      statusLooking: "ஒரு நிமிடம், தேடிப்பார்க்கிறேன்…",
+      statusReply: "{text}",
+      statusNotFound: "அந்த விவரங்களுக்கு புகார் எதுவும் கிடைக்கவில்லை. புகார் குறியீட்டையோ கைபேசி எண்ணையோ மீண்டும் சொல்லுங்கள்.",
+      statusGiveUp: "புகார் கிடைக்கவில்லை. முதன்மைப் பட்டியலுக்கே திரும்புவோம்.",
+      askAnythingElse: "வேறு எதாவது வேண்டுமா?",
+      againCheckBtn: "இன்னொரு புகார் நிலை",
+      againReportBtn: "புகார் அளிக்க",
+      againDoneBtn: "முடிந்தது",
+      statusLead: "உங்கள் {problem} புகார் இப்போது {status}.",
+      statusPending: "நிலுவையில் உள்ளது",
+      statusInProgress: "நடைபெறுகிறது",
+      statusResolved: "தீர்க்கப்பட்டது",
+      statusPriority: "பரிந்துரைக்கப்பட்ட முன்னுரிமை: {priority}.",
+      statusNote: "குறிப்பு: {note}.",
+      statusVerifiedYes: "இந்த தீர்வு சரிபார்க்கப்பட்டது.",
+      statusVerifiedNo: "இந்த தீர்வு இன்னும் சரிபார்க்கப்படவில்லை.",
+      statusListLead: "உங்கள் சமீபத்திய புகார்கள்:",
+      statusCode: "உங்கள் புகார் குறியீடு {code}.",
+      helpLanguage: "தமிழ் அல்லது ஆங்கிலம் என்று சொல்லுங்கள், அல்லது மொழி பொத்தானை அழுத்துங்கள்.",
+      helpMenu: "புது புகார் அளிக்க 'புகார் அளிக்க' என்றும், அளித்த புகாரின் நிலையை அறிய 'நிலை அறிய' என்றும் சொல்லுங்கள்.",
+      helpName: "பீப்பியன் பிறகு உங்கள் பெயரைச் சொல்லுங்கள்.",
+      helpMobile: "உங்கள் கைபேசி எண்ணின் 10 இலக்கங்களையும் சொல்லுங்கள், அல்லது எண் பலகையைப் பயன்படுத்துங்கள்.",
+      helpProblem: "குப்பை, தண்ணீர், சாலை, தெருவிளக்கு என்று சொல்லுங்கள். நான்கு படங்களில் ஒன்றையும் அழுத்தலாம்.",
+      helpDescription: "பீப்பியன் பிறகு பிரச்சனையை உங்கள் சொல்லில் விவரிக்கவும்.",
+      helpLocation: "பணியாளர்கள் பிரச்சனையைக் கண்டுபிடிக்க இடம் தேவை. அனுமதிக்க 'ஆம்' என்று சொல்லுங்கள், அல்லது வரைபடத்தில் இடத்தைத் தேர்ந்தெடுங்கள்.",
+      helpPhoto: "படம் இருந்தால் பணியாளர்கள் விரைவாக நடவடிக்கை எடுப்பார்கள். ஆனால் அது கட்டாயமில்லை; 'தவிர்' என்று சொல்லலாம்.",
+      helpSummary: "சுருக்கத்தைப் படித்துக் காட்டுகிறேன். சமர்ப்பிக்க 'ஆம்' எனவும், மீண்டும் புகார் அளிக்க 'இல்லை' எனவும் சொல்லுங்கள்.",
+      helpSubmitted: "உங்கள் புகார் பதிவாகிவிட்டது. நிலையை அறிய எப்போது வேண்டுமானாலும் புகார் குறியீட்டைச் சொல்லுங்கள்.",
+      helpStatusQuery: "உறுதிச் செய்தியில் இருந்த 8 எழுத்த புகார் குறியீட்டையோ, அல்லது பயன்படுத்திய 10 இலக்க கைபேசி எண்ணையோ சொல்லுங்கள்.",
+      helpAnythingElse: "வேறு புகாரை அறிய 'இன்னொரு புகார் நிலை' என்றும், புது புகாருக்கு 'புகார் அளிக்க' என்றும், முடிக்க 'முடிந்தது' என்றும் சொல்லுங்கள்.",
     },
   };
 
@@ -221,6 +289,71 @@
     return leaders.length === 1 ? leaders[0].problem : null;
   }
 
+  // ── Menu choice: report a new problem vs check an existing complaint ──
+  const MENU_REPORT_TERMS = ["report", "new complaint", "file", "lodge", "புகார்", "அளிக்க", "பதிவு"];
+  const MENU_STATUS_TERMS = ["status", "check", "track", "நிலை", "அறிய", "தேடு"];
+  // Returns "report" | "status" | null. Report wins on "report my complaint's status".
+  function parseMenuChoice(text) {
+    const value = normalizeText(text);
+    if (!value) return null;
+    if (includesAny(value, MENU_REPORT_TERMS)) return "report";
+    if (includesAny(value, MENU_STATUS_TERMS)) return "status";
+    return null;
+  }
+
+  // ── Reference code: the 8-character code shown to the citizen, or the full complaint ID ──
+  // Returns the lowercase code/ID, or "" when the text has neither. A UUID wins over a bare code.
+  function parseReferenceCode(text) {
+    const value = normalizeText(text);
+    const uuid = value.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
+    if (uuid) return uuid[0].toLowerCase();
+    const code = value.match(/(?<![0-9a-z])[0-9a-f]{8}(?![0-9a-z])/i);
+    if (code) return code[0].toLowerCase();
+    return "";
+  }
+
+  // ── Explicit help request: "help", "how", "உதவி" at any step ──
+  const HELP_TERMS = ["help", "how", "guide", "உதவி", "எப்படி", "வழிகாட்டு"];
+  function parseHelpRequest(text) {
+    const value = normalizeText(text);
+    if (!value) return false;
+    return includesAny(value, HELP_TERMS);
+  }
+
+  // ── Plain-word status summaries for the spoken reply (pure, testable) ──
+  const STATUS_KEYS = { pending: "statusPending", in_progress: "statusInProgress", resolved: "statusResolved" };
+  const PRIORITY_KEYS = { High: "high", Medium: "medium", Low: "low" };
+  function statusWord(language, status) {
+    return STRINGS[language]?.[STATUS_KEYS[status]] || String(status || "");
+  }
+  function problemWord(language, problem) {
+    return STRINGS[language]?.[problem] || String(problem || "");
+  }
+  // One complaint: type, plain-word status, optional priority, and for resolved complaints the
+  // resolution note and whether the fix was verified. The reference code is spelled out slowly.
+  function statusSummary(language, d) {
+    const L = STRINGS[language] ? language : "en";
+    let text = STRINGS[L].statusLead
+      .split("{problem}").join(problemWord(L, d.problem))
+      .split("{status}").join(statusWord(L, d.status));
+    if (d.priority) {
+      text += " " + STRINGS[L].statusPriority.split("{priority}").join(STRINGS[L][PRIORITY_KEYS[d.priority]] || d.priority);
+    }
+    if (d.status === "resolved") {
+      if (d.note) text += " " + STRINGS[L].statusNote.split("{note}").join(d.note);
+      text += " " + (d.verified ? STRINGS[L].statusVerifiedYes : STRINGS[L].statusVerifiedNo);
+    }
+    if (d.code) text += " " + STRINGS[L].statusCode.split("{code}").join(String(d.code).split("").join(" "));
+    return text;
+  }
+  // Several complaints from the mobile lookup: type and status of the latest few only.
+  function statusListSummary(language, items) {
+    const L = STRINGS[language] ? language : "en";
+    const lines = items.map((item, i) =>
+      `${i + 1}. ${problemWord(L, item.problem)} — ${statusWord(L, item.status)}`);
+    return `${STRINGS[L].statusListLead} ${lines.join(", ")}`;
+  }
+
   // ── Conversation commands ──
   const REPEAT_TERMS = ["repeat", "again", "மீண்டும்", "திரும்ப"];
   const BACK_TERMS = ["back", "previous", "பின்", "பின்ன", "முன்ன"];
@@ -234,5 +367,9 @@
     return null;
   }
 
-  return { STRINGS, t, detectLanguage, parseYesNo, parseMobileNumber, parseLanguageChoice, parseProblem, parseCommand };
+  return {
+    STRINGS, t, detectLanguage, parseYesNo, parseMobileNumber, parseLanguageChoice,
+    parseProblem, parseCommand, parseMenuChoice, parseReferenceCode, parseHelpRequest,
+    statusSummary, statusListSummary,
+  };
 });

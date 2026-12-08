@@ -100,17 +100,28 @@ test("status update validates input; resolved complaints stop counting as duplic
   await submit(spot);
   const bad = await fetch(`${base}/api/status`, { method: "PUT", headers, body: JSON.stringify({ id: first.body.id, status: "done" }) });
   assert.equal(bad.status, 400);
-  const missing = await fetch(`${base}/api/status`, { method: "PUT", headers, body: JSON.stringify({ id: "nope", status: "resolved" }) });
+  const missing = await fetch(`${base}/api/status`, { method: "PUT", headers, body: JSON.stringify({ id: "nope", status: "pending" }) });
   assert.equal(missing.status, 404);
+  // "resolved" must go through the resolve endpoint (it needs after-photo evidence), not this route.
+  const resolvedViaStatus = await fetch(`${base}/api/status`, { method: "PUT", headers, body: JSON.stringify({ id: first.body.id, status: "resolved" }) });
+  assert.equal(resolvedViaStatus.status, 400);
 
   // 3 earlier open reports -> 4th is escalated to High
   const fourth = await submit(spot);
   assert.equal(fourth.body.priority, "High");
 
-  // resolve all four; a new report there is a fresh problem, not a duplicate
+  // resolve all four (through the resolve endpoint: it needs an after photo); a new report there is
+  // a fresh problem, not a duplicate
   const list = await (await fetch(`${base}/api/complaints`, { headers })).json();
   for (const c of list.complaints.filter((x) => x.problem === "light")) {
-    await fetch(`${base}/api/status`, { method: "PUT", headers, body: JSON.stringify({ id: c.id, status: "resolved" }) });
+    const form = new FormData();
+    form.append("note", "bulk resolve for duplicate test");
+    form.append("afterPhoto", new Blob([JPEG_BYTES], { type: "image/jpeg" }), "after.jpg");
+    form.append("afterLatitude", String(c.latitude));
+    form.append("afterLongitude", String(c.longitude));
+    form.append("imageChangeScore", "80");
+    const resolved = await fetch(`${base}/api/complaints/${c.id}/resolve`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form });
+    assert.equal(resolved.status, 200, "resolve endpoint accepts valid evidence");
   }
   const fresh = await submit(spot);
   assert.equal(fresh.body.priority, "Low");
@@ -146,4 +157,158 @@ test("a corrupt data file is never overwritten with a single new complaint", asy
   assert.equal(result.status, 500);
   assert.equal(fs.readFileSync(complaintsFile(), "utf8"), original.slice(0, -5));
   fs.writeFileSync(complaintsFile(), original);
+});
+
+// ---------------------------------------------------------------- Module 5: resolve / verify / evidence
+// A tiny valid JPEG (3 bytes of magic) is enough for multer's mimetype filter.
+const JPEG_BYTES = Buffer.from([0xff, 0xd8, 0xff]);
+
+function resolveForm(overrides = {}) {
+  const form = new FormData();
+  const values = {
+    note: "Filled the pothole",
+    afterLatitude: "11.0918",
+    afterLongitude: "76.8941",
+    imageChangeScore: "80",
+    overrideReason: "",
+    ...overrides,
+  };
+  for (const [key, value] of Object.entries(values)) if (value !== "") form.append(key, value);
+  form.append("afterPhoto", new Blob([JPEG_BYTES], { type: "image/jpeg" }), "after.jpg");
+  return form;
+}
+
+async function resolveComplaint(id, overrides = {}, withPhoto = true) {
+  const token = await adminToken();
+  const form = withPhoto ? resolveForm(overrides) : new FormData();
+  if (!withPhoto) for (const [key, value] of Object.entries(overrides)) form.append(key, value);
+  const response = await fetch(`${base}/api/complaints/${id}/resolve`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body: form,
+  });
+  return { status: response.status, body: await response.json().catch(() => ({})) };
+}
+
+test("resolve requires admin login and an existing complaint", async () => {
+  const noAuth = await fetch(`${base}/api/complaints/whatever/resolve`, { method: "POST", body: resolveForm() });
+  assert.equal(noAuth.status, 401);
+
+  const token = await adminToken();
+  const missing = await fetch(`${base}/api/complaints/00000000-0000-4000-8000-000000000000/resolve`, {
+    method: "POST", headers: { Authorization: `Bearer ${token}` }, body: resolveForm(),
+  });
+  assert.equal(missing.status, 404);
+});
+
+test("resolve rejects a missing or non-image after photo", async () => {
+  const { body: complaint } = await submit({ description: "resolve photo test" });
+
+  const noPhoto = await resolveComplaint(complaint.id, {}, false);
+  assert.equal(noPhoto.status, 400);
+
+  const token = await adminToken();
+  const form = new FormData();
+  form.append("afterPhoto", new Blob(["<script>x</script>"], { type: "text/html" }), "x.html");
+  const notImage = await fetch(`${base}/api/complaints/${complaint.id}/resolve`, {
+    method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form,
+  });
+  assert.equal(notImage.status, 400);
+});
+
+test("resolve with strong evidence marks the complaint resolved and stores verification", async () => {
+  const { body: complaint } = await submit({ description: "resolve happy path", photo: undefined });
+  // Attach a before photo by submitting a fresh complaint with one.
+  const withPhoto = await submit({ description: "resolve with before photo" }, (form) =>
+    form.append("photo", new Blob([JPEG_BYTES], { type: "image/jpeg" }), "before.jpg"));
+
+  const result = await resolveComplaint(withPhoto.body.id, {
+    afterLatitude: "11.0917",
+    afterLongitude: "76.8940",
+    imageChangeScore: "80",
+  });
+  assert.equal(result.status, 200);
+  assert.equal(result.body.verification.status, "verified");
+  assert.equal(result.body.verification.score, 100);
+
+  const list = await (await fetch(`${base}/api/complaints`, { headers: { Authorization: `Bearer ${await adminToken()}` } })).json();
+  const saved = list.complaints.find((c) => c.id === withPhoto.body.id);
+  assert.equal(saved.status, "resolved");
+  assert.equal(saved.resolution.verification.status, "verified");
+  assert.match(saved.resolution.afterPhotoUrl, /^\/uploads\/[0-9a-f-]{36}\.jpg$/);
+  assert.equal(saved.resolution.note, "Filled the pothole");
+  assert.equal(complaint.id !== withPhoto.body.id, true);
+});
+
+test("resolve with weak evidence returns 409 with the verification, and does not resolve", async () => {
+  const withPhoto = await submit({ description: "resolve weak evidence" }, (form) =>
+    form.append("photo", new Blob([JPEG_BYTES], { type: "image/jpeg" }), "before.jpg"));
+
+  // No GPS (unknown location) + low image change -> far below the verified threshold.
+  const result = await resolveComplaint(withPhoto.body.id, {
+    afterLatitude: "", afterLongitude: "", imageChangeScore: "5",
+  });
+  assert.equal(result.status, 409);
+  assert.ok(result.body.verification, "the 409 body carries the verification result");
+  assert.notEqual(result.body.verification.status, "verified");
+
+  const list = await (await fetch(`${base}/api/complaints`, { headers: { Authorization: `Bearer ${await adminToken()}` } })).json();
+  const saved = list.complaints.find((c) => c.id === withPhoto.body.id);
+  assert.equal(saved.status, "pending", "the complaint is NOT resolved");
+  assert.equal(saved.resolution, undefined);
+});
+
+test("resolve with weak evidence and an override reason resolves, and stores the reason", async () => {
+  const withPhoto = await submit({ description: "resolve override" }, (form) =>
+    form.append("photo", new Blob([JPEG_BYTES], { type: "image/jpeg" }), "before.jpg"));
+
+  const result = await resolveComplaint(withPhoto.body.id, {
+    afterLatitude: "", afterLongitude: "", imageChangeScore: "5",
+    overrideReason: "Photo taken from the road, GPS unavailable at the spot",
+  });
+  assert.equal(result.status, 200);
+
+  const list = await (await fetch(`${base}/api/complaints`, { headers: { Authorization: `Bearer ${await adminToken()}` } })).json();
+  const saved = list.complaints.find((c) => c.id === withPhoto.body.id);
+  assert.equal(saved.status, "resolved");
+  assert.match(String(saved.resolution.overrideReason), /road/);
+});
+
+test("citizen status of a resolved complaint shows the evidence but never private fields", async () => {
+  const response = await (await fetch(`${base}/api/complaints`, { headers: { Authorization: `Bearer ${await adminToken()}` } })).json();
+  const resolved = response.complaints.find((c) => c.status === "resolved");
+  assert.ok(resolved, "at least one complaint was resolved by the earlier tests");
+
+  const status = await (await fetch(`${base}/api/complaints/${resolved.id}/status`)).json();
+  assert.equal(status.status, "resolved");
+  assert.ok(status.resolution, "resolution object is present");
+  assert.equal(status.resolution.verificationStatus, "verified");
+  assert.equal(typeof status.resolution.verificationScore, "number");
+  assert.ok(status.resolution.afterPhotoUrl);
+  assert.equal(status.resolution.overrideReason, undefined, "override reason is not public");
+  assert.equal(status.resolution.afterLatitude, undefined, "after GPS is not public");
+  assert.equal(status.resolution.afterLongitude, undefined, "after GPS is not public");
+  assert.equal(status.name, undefined);
+  assert.equal(status.mobile, undefined);
+});
+
+test("reopen moves a resolved complaint back to in_progress and rejects other statuses", async () => {
+  const list = await (await fetch(`${base}/api/complaints`, { headers: { Authorization: `Bearer ${await adminToken()}` } })).json();
+  const resolved = list.complaints.find((c) => c.status === "resolved");
+  assert.ok(resolved, "a resolved complaint exists");
+
+  const token = await adminToken();
+  const reopened = await fetch(`${base}/api/complaints/${resolved.id}/reopen`, {
+    method: "POST", headers: { Authorization: `Bearer ${token}` },
+  });
+  assert.equal(reopened.status, 200);
+
+  const after = await (await fetch(`${base}/api/complaints`, { headers: { Authorization: `Bearer ${token}` } })).json();
+  assert.equal(after.complaints.find((c) => c.id === resolved.id).status, "in_progress");
+
+  // Reopening an open complaint is a 400.
+  const again = await fetch(`${base}/api/complaints/${resolved.id}/reopen`, {
+    method: "POST", headers: { Authorization: `Bearer ${token}` },
+  });
+  assert.equal(again.status, 400);
 });

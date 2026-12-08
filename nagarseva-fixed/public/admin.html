@@ -158,6 +158,38 @@
   </div>
 </div>
 
+<!-- ══ RESOLVE DIALOG ════════════════════════════════════ -->
+<div id="resolveOverlay" style="display:none">
+  <div class="resolve-dialog">
+    <h3 id="resolveTitle"></h3>
+
+    <label id="resolveAfterPhotoLabel" for="resolveAfterPhoto"></label>
+    <input type="file" id="resolveAfterPhoto" accept="image/*" capture="environment">
+    <small id="resolveAfterPhotoHint"></small>
+
+    <label id="resolveNoteLabel" for="resolveNote"></label>
+    <textarea id="resolveNote" rows="2"></textarea>
+
+    <div id="resolveLocationStatus" class="resolve-location"></div>
+
+    <div class="resolve-check">
+      <b id="resolveAutoCheckTitle"></b>
+      <p id="resolveAutoCheckHint"></p>
+      <div id="resolveCheckResult"></div>
+    </div>
+
+    <div id="resolveOverrideBox" style="display:none">
+      <label id="resolveOverrideLabel" for="resolveOverrideReason"></label>
+      <textarea id="resolveOverrideReason" rows="2"></textarea>
+    </div>
+
+    <div class="resolve-actions">
+      <button class="btn btn-primary" id="resolveSubmitBtn" onclick="submitResolution()"></button>
+      <button class="btn btn-outline" id="resolveCloseBtn" onclick="closeResolveDialog()"></button>
+    </div>
+  </div>
+</div>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="extension.js"></script>
 <script src="admin.js"></script>

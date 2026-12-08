@@ -6,6 +6,7 @@ const { randomUUID, randomBytes } = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const { analyzeComplaint } = require("./lib/analysis");
+const { verifyResolution } = require("./lib/verification");
 
 const app = express();
 const PORT = Number(process.env.PORT) || 4004;
@@ -346,13 +347,101 @@ app.get("/api/complaints/:id/status", (req, res) => {
   }
 
   const [complaint] = matches;
-  res.json({
+  const reply = {
     id: complaint.id,
     code: shortCode(complaint.id),
     status: complaint.status,
     problem: complaint.problem,
     createdAt: complaint.createdAt,
-  });
+  };
+  // Resolved complaints also show the citizen the evidence: photos, note and the automated
+  // verification outcome. Never the override reason, after-photo GPS, or any personal details.
+  if (complaint.status === "resolved" && complaint.resolution) {
+    const r = complaint.resolution;
+    reply.resolution = {
+      resolvedAt: r.resolvedAt || null,
+      note: r.note || "",
+      beforePhotoUrl: complaint.photoUrl || null,
+      afterPhotoUrl: r.afterPhotoUrl || null,
+      verificationStatus: r.verification ? r.verification.status : "unknown",
+      verificationScore: r.verification ? r.verification.score : null,
+    };
+  }
+  res.json(reply);
+});
+
+// RESOLVE (admin): an after photo plus an automated, rule-based evidence check. A low score is not
+// a rejection — the admin can override with a reason, and that reason is stored (never shown to
+// citizens) so a supervisor can audit the decision.
+app.post("/api/complaints/:id/resolve", requireAdmin, upload.single("afterPhoto"), (req, res) => {
+  const discardPhoto = () => { if (req.file) fs.unlink(req.file.path, () => {}); };
+  try {
+    const complaints = readJSON(COMPLAINTS_FILE);
+    const index = complaints.findIndex((c) => c.id === req.params.id);
+    if (index === -1) {
+      discardPhoto();
+      res.status(404).json({ error: "Complaint not found." });
+      return;
+    }
+    if (!req.file) {
+      res.status(400).json({ error: "An after photo is required to resolve a complaint." });
+      return;
+    }
+
+    const complaint = complaints[index];
+    const body = req.body || {};
+    const afterLat = Number.parseFloat(body.afterLatitude);
+    const afterLng = Number.parseFloat(body.afterLongitude);
+    const evidence = {
+      afterPhotoUrl: `/uploads/${req.file.filename}`,
+      afterLatitude: Number.isFinite(afterLat) ? afterLat : null,
+      afterLongitude: Number.isFinite(afterLng) ? afterLng : null,
+      capturedAt: new Date().toISOString(),
+      imageChangeScore: body.imageChangeScore,
+    };
+    const verification = verifyResolution(complaint, evidence);
+
+    const overrideReason = String(body.overrideReason || "").trim().slice(0, 500);
+    if (verification.status !== "verified" && !overrideReason) {
+      discardPhoto();
+      res.status(409).json({ error: "The automated evidence check did not pass. Give an override reason to resolve anyway.", verification });
+      return;
+    }
+
+    complaint.status = "resolved";
+    complaint.resolution = {
+      resolvedAt: evidence.capturedAt,
+      note: String(body.note || "").trim().slice(0, 2000),
+      afterPhotoUrl: evidence.afterPhotoUrl,
+      afterLatitude: evidence.afterLatitude,
+      afterLongitude: evidence.afterLongitude,
+      verification,
+      overrideReason: overrideReason || null,
+    };
+    writeJSON(COMPLAINTS_FILE, complaints);
+    res.json({ success: true, verification });
+  } catch (error) {
+    console.error(error);
+    discardPhoto();
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+// REOPEN (admin): a resolved complaint that is not actually fixed goes back to in_progress.
+app.post("/api/complaints/:id/reopen", requireAdmin, (req, res) => {
+  const complaints = readJSON(COMPLAINTS_FILE);
+  const complaint = complaints.find((c) => c.id === req.params.id);
+  if (!complaint) {
+    res.status(404).json({ error: "Complaint not found." });
+    return;
+  }
+  if (complaint.status !== "resolved") {
+    res.status(400).json({ error: "Only a resolved complaint can be reopened." });
+    return;
+  }
+  complaint.status = "in_progress";
+  writeJSON(COMPLAINTS_FILE, complaints);
+  res.json({ success: true });
 });
 
 // STATS (counts only)
@@ -403,6 +492,10 @@ app.post("/api/admin/logout", requireAdmin, (req, res) => {
 // STATUS (admin)
 app.put("/api/status", requireAdmin, (req, res) => {
   const { id, status } = req.body || {};
+  if (status === "resolved") {
+    res.status(400).json({ error: "Use the resolve endpoint with an after photo to mark a complaint resolved." });
+    return;
+  }
   if (!STATUSES.includes(status)) {
     res.status(400).json({ error: "Invalid status." });
     return;
